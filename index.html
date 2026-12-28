@@ -747,6 +747,9 @@ fieldset.parcs legend{font-size:13px;font-weight:600;color:var(--mute);padding:0
 .ref .multi{white-space:normal;display:block;min-width:12em}.ref .dir{white-space:normal;display:block}
 .leaflet-tooltip.plab{background:rgba(20,20,20,.75);color:#fff;border:0;box-shadow:none;font-weight:600;padding:1px 6px}
 .leaflet-tooltip.plab::before{display:none}
+.idpop{font:14px/1.45 "Public Sans",system-ui,sans-serif;min-width:200px}.idpop b{font-size:16px}.idpop .n{font-size:13px}
+.idpop .row{margin-top:8px;gap:6px}.idpop button{min-height:36px;padding:4px 10px;font-size:14px}
+.murow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 @media(max-width:520px){.prow{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 44px}.prow .c3{grid-column:1/3}.prow .prm{grid-row:1;grid-column:3}}
 td.ck{width:110px;white-space:nowrap}
 .fin-ck{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:600;color:var(--mute)}
@@ -788,14 +791,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <div>
    <div id="map"></div>
    <div class="legend" id="legend"></div>
-   <div class="msg" id="mapmsg">Ortofoto PNOA (IGN). Pulsa un trabajo de la tabla para verlo en el mapa.</div>
+   <div class="msg" id="mapmsg">Ortofoto PNOA (IGN). Pulsa sobre el mapa para ver el polígono y la parcela de ese punto, o pulsa un trabajo de la tabla para verlo en el mapa.</div>
   </div>
   <div class="card">
    <h2 id="ftitle">Nuevo trabajo</h2>
    <form id="f" autocomplete="off">
     <div class="g">
      <div class="w2"><label for="mun">Municipio</label><select id="mun" required></select></div>
-     <div><label for="pr">Provincia</label><select id="pr" required><option value="06">Badajoz</option></select></div>
+     <div><label for="pr">Provincia</label><select id="pr" required><option value="06">Badajoz</option><option value="10">Cáceres</option></select></div>
      <div><label for="mu">Cód. SIGPAC</label><input id="mu" inputmode="numeric" required></div>
      <fieldset class="w4 parcs"><legend>Polígonos y parcelas</legend>
       <div id="parcs"></div>
@@ -843,6 +846,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    <span style="flex:1"></span>
    <button class="s" id="clr">Limpiar filtros</button>
    <button class="s" id="bst">Gestionar estados</button>
+   <button class="s" id="bmu">Otros municipios</button>
    <button class="s" id="bcsv">Exportar CSV</button>
    <button class="s" id="bexp">Copia de seguridad</button>
    <label class="s" style="display:inline"><button class="s" type="button" id="bimp">Restaurar copia</button></label>
@@ -862,7 +866,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <h2>Privacidad de los datos</h2>
   <div>
    <p><strong>Tus datos se quedan en este ordenador.</strong> Los expedientes que registras se guardan solo en el navegador de este equipo. La aplicación no tiene servidor ni cuenta de usuario y no envía tus registros a ningún sitio: nadie más los recibe, los comparte ni los revisa a través de ella.</p>
-   <p><strong>Qué sale al usar el mapa.</strong> Para dibujar el mapa, el navegador pide la ortofoto al IGN (Instituto Geográfico Nacional) y la capa de recintos a SIGPAC (FEGA, Ministerio de Agricultura). Para marcar una parcela, se envía a SIGPAC solo su referencia pública: provincia, municipio, polígono y parcela. Para localizar una dirección de casco urbano, se envían la dirección y el municipio a CartoCiudad (IGN). Nunca se envían el tipo de trabajo, el estado, el expediente, las fechas ni las observaciones.</p>
+   <p><strong>Qué sale al usar el mapa.</strong> Para dibujar el mapa, el navegador pide la ortofoto al IGN (Instituto Geográfico Nacional) y la capa de recintos a SIGPAC (FEGA, Ministerio de Agricultura). Para marcar una parcela, se envía a SIGPAC solo su referencia pública: provincia, municipio, polígono y parcela. Al pulsar sobre el mapa para identificar una parcela, se envían a SIGPAC las coordenadas del punto pulsado. Para localizar una dirección de casco urbano, se envían la dirección y el municipio a CartoCiudad (IGN). Nunca se envían el tipo de trabajo, el estado, el expediente, las fechas ni las observaciones.</p>
   </div>
   <div>
    <p><strong>Quién puede verlos.</strong> Cualquier persona que use tu sesión de usuario en este ordenador puede abrir la aplicación y ver los datos. Bloquea el equipo cuando no estés delante.</p>
@@ -873,6 +877,19 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </main>
 
 <datalist id="dl-ti"></datalist><datalist id="dl-fn"></datalist>
+
+<dialog id="dmu">
+ <h2>Otros municipios</h2>
+ <p class="n" style="margin-top:0">Para trabajos puntuales fuera de la UTV 7. Aparecen en el desplegable de municipios, debajo de los de la UTV 7.</p>
+ <div id="mulist"></div>
+ <form id="fmu2" class="g" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;margin-top:10px">
+  <div><label for="mnn">Nombre</label><input id="mnn" required></div>
+  <div><label for="mnp">Provincia</label><select id="mnp"><option value="06">Badajoz</option><option value="10">Cáceres</option></select></div>
+  <div><label for="mnc">Cód. SIGPAC</label><input id="mnc" inputmode="numeric" required></div>
+ </form>
+ <p class="n" id="mumsg">El código SIGPAC del municipio aparece al pulsar sobre una parcela suya en el mapa.</p>
+ <div class="row"><button class="p" id="addmu">Añadir municipio</button><button id="closemu">Cerrar</button></div>
+</dialog>
 
 <dialog id="dst">
  <h2>Estados del trabajo</h2>
@@ -926,7 +943,9 @@ function migrate(){
  });
 }
 migrate();
-const munInfo=n=>{const f=db.munFix[n];if(f)return f;const m=MUNS.find(x=>x[0]===n);return m?{pr:'06',mu:String(m[1]),ag:'0',zo:'0'}:null};
+const extras=()=>db.extraMuns=db.extraMuns||[];
+const munInfo=n=>{const f=db.munFix[n];if(f)return f;const m=MUNS.find(x=>x[0]===n);if(m)return{pr:'06',mu:String(m[1]),ag:'0',zo:'0'};const x=extras().find(x=>x.n===n);return x?{pr:x.pr,mu:String(x.mu),ag:'0',zo:'0'}:null};
+const munByCode=(pr,mu)=>{const names=[...MUNS.map(m=>m[0]),...extras().map(x=>x.n)];return names.find(n=>{const i=munInfo(n);return i&&+i.pr===+pr&&+i.mu===+mu})||null};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){$('fmsg').textContent='No se pudo guardar en este navegador.'}};
 const today=()=>locDate(Date.now());
 const fmtD=s=>s?s.split('-').reverse().join('/'):'';
@@ -997,7 +1016,7 @@ function pickMsg(prefix){
  $('skipPick').onclick=()=>{pickQ.shift();pickMsg('')};
 }
 async function showJob(j,fly=true){if(!hasL)return;
- const seq=++showSeq;shapes.clearLayers();pickQ=[];
+ const seq=++showSeq;shapes.clearLayers();pickQ=[];map.closePopup();if(typeof idLayer!=='undefined')idLayer.clearLayers();
  const msg=$('mapmsg');const bounds=L.latLngBounds([]);const fail=[];let ok=0;
  if(hasParc(j)){
   msg.textContent=`Buscando ${j.parc.length>1?j.parc.length+' parcelas':'la parcela'} en SIGPAC…`;
@@ -1023,13 +1042,13 @@ async function showJob(j,fly=true){if(!hasL)return;
   if(fail.length)t+=` No se pudo obtener de SIGPAC: ${fail.map(f=>esc(f.label.replace('polígono ','').replace(', parcela ','/'))).join(', ')}.`;
   t+=' Visor SIGPAC: '+j.parc.slice(0,12).map(p=>`<a href="${esc(visorUrl(j,p))}" target="_blank" rel="noopener">${esc(p.po+'/'+p.pa)}</a>`).join(' · ')+(j.parc.length>12?' …':'');
  }else if(j.dir&&db.loc[kd(j)]){
-  t='Dirección localizada (aproximada). Si no es exacta, pulsa en el mapa sobre el sitio correcto.';pickQ=[{key:kd(j),label:'la dirección',quiet:true}];
-  msg.textContent=t;drawMarks();return;
+  msg.innerHTML='Dirección localizada (aproximada). <button type="button" class="s" id="fixdir">Corregir ubicación</button>';
+  $('fixdir').onclick=()=>{pickQ=[{key:kd(j),label:'la dirección',quiet:true}];pickMsg('')};drawMarks();return;
  }
  pickMsg(t.trim());drawMarks();
 }
 map.on('click',e=>{
- if(!pickQ.length)return;
+ if(!pickQ.length){identify(e.latlng);return}
  const it=pickQ.shift();db.loc[it.key]=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];save();
  L.circleMarker(db.loc[it.key],{radius:5,color:'#ffd400',weight:3,fill:false}).addTo(shapes);
  pickMsg(it.quiet?'Ubicación corregida.':`Guardada la ubicación de ${esc(it.label)}.`);drawMarks();
@@ -1092,8 +1111,8 @@ function fillSelects(){
  $('dl-ti').innerHTML=tipos.map(t=>`<option value="${esc(t)}">`).join('');
  const used=[...new Set(db.jobs.map(j=>j.tipo))].sort();
  const cur=$('fti').value;$('fti').innerHTML='<option value="">Todos</option>'+used.map(t=>`<option>${esc(t)}</option>`).join('');$('fti').value=cur;
- const allm=MUNS.map(m=>m[0]).sort((a,b)=>a.localeCompare(b,'es'));
- const curm=$('mun').value;$('mun').innerHTML='<option value="">Elige municipio…</option>'+allm.map(m=>`<option>${esc(m)}</option>`).join('');$('mun').value=curm;
+ const allm=MUNS.map(m=>m[0]).sort((a,b)=>a.localeCompare(b,'es')),ex=extras().map(x=>x.n).sort((a,b)=>a.localeCompare(b,'es'));
+ const curm=$('mun').value;$('mun').innerHTML='<option value="">Elige municipio…</option><optgroup label="UTV 7">'+allm.map(m=>`<option>${esc(m)}</option>`).join('')+'</optgroup>'+(ex.length?'<optgroup label="Otros municipios">'+ex.map(m=>`<option>${esc(m)}</option>`).join('')+'</optgroup>':'')+'<option value="__add">+ Añadir otro municipio…</option>';$('mun').value=curm==='__add'?'':curm;
  const cm=$('fmu').value;$('fmu').innerHTML='<option value="">Todos</option>'+[...new Set(db.jobs.map(j=>j.mun).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')).map(m=>`<option>${esc(m)}</option>`).join('');$('fmu').value=cm;
 }
 function resetForm(){
@@ -1111,7 +1130,7 @@ function checkPrev(){
  const coin=a=>{const c=(a.parc||[]).filter(p=>ks.has(kp(a,p))).map(p=>p.po+'/'+p.pa);if(a.dir&&ks.has(kd(a)))c.push(a.dir);return c};
  $('prev').innerHTML=ant.length?`<b>Antecedentes en este lugar (${ant.length}):</b><ul class="hist">${ant.map(a=>{const c=coin(a);return`<li>${fmtD(a.fecha)}${a.finca?' · '+esc(a.finca):''} · ${esc(a.tipo)} · ${badge(a.estado)}${a.serv?' · '+esc(a.serv):''}${a.exp?' · '+esc(a.exp):''}${a.fin?' · finalizado '+fmtD(a.ffin):''}${ks.size>1?` <span class="n">(coincide: ${esc(c.slice(0,6).join(', '))}${c.length>6?'…':''})</span>`:''}</li>`}).join('')}</ul>`:'';
 }
-$('mun').addEventListener('change',()=>{const m=munInfo($('mun').value);if(m){$('pr').value=String(+m.pr).padStart(2,'0');$('mu').value=m.mu;$('ag').value=m.ag||0;$('zo').value=m.zo||0}checkPrev()});
+$('mun').addEventListener('change',()=>{if($('mun').value==='__add'){$('mun').value=db.last.mun||'';openMun();return}const m=munInfo($('mun').value);if(m){$('pr').value=String(+m.pr).padStart(2,'0');$('mu').value=m.mu;$('ag').value=m.ag||0;$('zo').value=m.zo||0}checkPrev()});
 ['pr','mu','ag','zo','di'].forEach(i=>$(i).addEventListener('input',checkPrev));
 $('fi').addEventListener('change',()=>{$('ffw').hidden=!$('fi').checked;$('ff').value=$('fi').checked?($('ff').value||today()):''});
 $('f').addEventListener('submit',e=>{
@@ -1190,6 +1209,73 @@ document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{if(sortK===t
 ['q','fes','fti','fmu','fsv','fat','fd1','fd2'].forEach(i=>$(i).addEventListener('input',render));
 $('clr').onclick=()=>{['q','fes','fti','fmu','fsv','fat','fd1','fd2'].forEach(i=>$(i).value='');antOf=null;render()};
 
+
+/* ---------- IDENTIFICAR PARCELA AL PULSAR EN EL MAPA ---------- */
+const USOS={TA:'Tierra arable',TH:'Huerta',PS:'Pastizal',PR:'Pasto arbustivo',PA:'Pasto con arbolado',FO:'Forestal',OV:'Olivar',VI:'Viñedo',FY:'Frutales',FS:'Frutos secos',FL:'Frutos secos y olivar',FV:'Frutales y viñedo',OF:'Olivar y frutal',VO:'Viñedo y olivar',CI:'Cítricos',IV:'Invernaderos',CA:'Viales',ED:'Edificaciones',ZU:'Zona urbana',ZV:'Zona censurada',IM:'Improductivos',AG:'Corrientes y superficies de agua',MT:'Matorral',ZC:'Zona concentrada'};
+const idLayer=L.layerGroup().addTo(map);
+function wktToLL(w){
+ if(!w)return null;const W=String(w).trim(),multi=/^MULTI/i.test(W);
+ const body=W.replace(/^[A-Za-z]+\s*/,'');
+ const polys=multi?body.slice(1,-1).split(/\)\)\s*,\s*\(\(/):[body];
+ return polys.map(p=>p.replace(/^\(+|\)+$/g,'').split(/\)\s*,\s*\(/).map(r=>r.split(',').map(pt=>{const [x,y]=pt.trim().split(/\s+/).map(Number);return toLL([x,y])})));
+}
+async function identify(ll){
+ idLayer.clearLayers();
+ let pop=L.popup({maxWidth:300,autoPanPadding:[16,16]}).setLatLng(ll).setContent('<div class="idpop">Consultando SIGPAC…</div>').openOn(map);
+ const show=html=>{map.closePopup(pop);pop=L.popup({maxWidth:300,autoPanPadding:[16,16]}).setLatLng(ll).setContent(html).openOn(map)};
+ let r=null;
+ try{const res=await fetch(`https://sigpac-hubcloud.es/servicioconsultassigpac/query/recinfobypoint/4258/${ll.lng.toFixed(7)}/${ll.lat.toFixed(7)}.json`);if(res.ok){const d=await res.json();r=Array.isArray(d)?d[0]:(d&&d.features?d.features[0]?.properties:d)}}catch(e){}
+ if(!map.hasLayer(pop))return;
+ if(!r||r.poligono==null){show('<div class="idpop">No se pudo obtener la parcela de este punto desde SIGPAC. Puede que el punto esté fuera de una parcela o que el servicio no responda.</div>');return}
+ const g=wktToLL(r.wkt);if(g)L.polygon(g,{color:'#00e5ff',weight:3,fillOpacity:.1,dashArray:'6 4'}).addTo(idLayer);
+ const pr=String(r.provincia).padStart(2,'0'),mu=String(r.municipio),name=munByCode(pr,mu);
+ const job={pr,mu,ag:String(r.agregado||0),zo:String(r.zona||0),parc:[{po:String(r.poligono),pa:String(r.parcela),re:''}]};
+ const ks=new Set(keys(job)),nAnt=db.jobs.filter(x=>keys(x).some(k=>ks.has(k))).length;
+ const uso=r.uso_sigpac?`${esc(r.uso_sigpac)}${USOS[r.uso_sigpac]?' · '+esc(USOS[r.uso_sigpac]):''}`:'';
+ show(`<div class="idpop"><b>Polígono ${esc(r.poligono)} · Parcela ${esc(r.parcela)}</b><br>Recinto ${esc(r.recinto)}${uso?' · '+uso:''}${r.superficie!=null?`<br><span class="n">Superficie del recinto: ${esc(String(r.superficie).replace('.',','))} ha</span>`:''}
+  <br>${name?esc(name):`<span class="n">Municipio fuera de la lista (prov. ${esc(pr)}, cód. ${esc(mu)})</span>`}${+job.ag||+job.zo?` <span class="n">ag. ${esc(job.ag)} zona ${esc(job.zo)}</span>`:''}
+  <br><span class="n">${nAnt?`${nAnt} trabajo${nAnt>1?'s':''} registrado${nAnt>1?'s':''} en esta parcela`:'Sin trabajos registrados en esta parcela'}</span>
+  <div class="row">${name?'<button type="button" class="p" data-a="add">Añadir al trabajo</button>':'<button type="button" class="p" data-a="newmun">Añadir este municipio</button>'}${nAnt?'<button type="button" data-a="ant">Ver antecedentes</button>':''}</div><div class="n" data-a="msg"></div></div>`);
+ const el=pop.getElement();if(!el)return;
+ el.querySelectorAll('button[data-a]').forEach(b=>b.onclick=ev=>{
+  ev.stopPropagation();const a=b.dataset.a,m=el.querySelector('[data-a=msg]');
+  if(a==='ant'){antOf=job;render();document.getElementById('tb').closest('.card').scrollIntoView({behavior:'smooth'});return}
+  if(a==='newmun'){openMun(pr,mu);return}
+  const cur=$('mun').value;
+  const rowsHave=[...$('parcs').querySelectorAll('.prow')].some(rw=>rw.querySelector('.ppo').value.trim()||rw.querySelector('.ppa').value.trim());
+  if(cur&&cur!==name&&rowsHave){m.textContent=`El formulario ya tiene parcelas de ${cur}. Un trabajo solo puede ser de un municipio.`;return}
+  if(cur!==name){$('mun').value=name;$('mun').dispatchEvent(new Event('change'))}
+  $('ag').value=job.ag;$('zo').value=job.zo;
+  addParcelToForm(job.parc[0].po,job.parc[0].pa);m.textContent='Añadida al formulario.';checkPrev();
+ });
+}
+function addParcelToForm(po,pa){
+ const rows=[...$('parcs').querySelectorAll('.prow')];
+ const same=rows.find(rw=>rw.querySelector('.ppo').value.trim()===po&&!rw.querySelector('.pre').value.trim());
+ if(same){const i=same.querySelector('.ppa');const list=i.value.split(/[,;\s]+/).filter(Boolean);if(!list.includes(pa))i.value=(i.value.trim()?i.value.trim()+', ':'')+pa;return}
+ const empty=rows.find(rw=>!rw.querySelector('.ppo').value.trim()&&!rw.querySelector('.ppa').value.trim());
+ const rw=empty||($('parcs').insertAdjacentHTML('beforeend',rowHTML()),$('parcs').lastElementChild);
+ rw.querySelector('.ppo').value=po;rw.querySelector('.ppa').value=pa;
+}
+/* ---------- OTROS MUNICIPIOS ---------- */
+function renderMuns(){
+ const ex=extras();
+ $('mulist').innerHTML=ex.length?ex.map((x,i)=>`<div class="murow"><span>${esc(x.n)} <span class="n">${+x.pr===6?'BA':'CC'}-${esc(x.mu)}</span></span><button type="button" class="s" data-i="${i}">Quitar</button></div>`).join(''):'<p class="n">Todavía no has añadido ninguno.</p>';
+}
+function openMun(pr,mu){$('mnn').value='';$('mnp').value=pr||'06';$('mnc').value=mu||'';$('mumsg').textContent='El código SIGPAC del municipio aparece al pulsar sobre una parcela suya en el mapa.';renderMuns();$('dmu').showModal();(pr?$('mnn'):$('mnn')).focus()}
+$('bmu').onclick=()=>openMun();
+$('closemu').onclick=()=>$('dmu').close();
+$('fmu2').addEventListener('submit',e=>{e.preventDefault();$('addmu').click()});
+$('addmu').onclick=()=>{
+ const n=$('mnn').value.trim(),pr=$('mnp').value,mu=$('mnc').value.trim();
+ if(!n||!/^\d+$/.test(mu)){$('mumsg').textContent='Escribe el nombre y el código SIGPAC (solo números).';return}
+ if(munInfo(n)){$('mumsg').textContent=`"${n}" ya está en la lista.`;return}
+ const dup=munByCode(pr,mu);if(dup){$('mumsg').textContent=`Ese código ya corresponde a ${dup}.`;return}
+ extras().push({n,pr,mu:String(+mu)});save();fillSelects();renderMuns();$('mnn').value='';$('mnc').value='';$('mumsg').textContent=`Añadido: ${n}.`;
+};
+$('mulist').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const x=extras()[+b.dataset.i];
+ if(db.jobs.some(j=>j.mun===x.n)){$('mumsg').textContent=`${x.n} tiene trabajos registrados y no se puede quitar.`;return}
+ extras().splice(+b.dataset.i,1);save();fillSelects();renderMuns()});
 /* ---------- ESTADOS ---------- */
 function renderChips(){$('chips').innerHTML=db.states.map((s,i)=>`<span class="chip" style="background:${esc(s.c)}">${esc(s.n)}<input type="color" value="${esc(s.c)}" data-i="${i}" style="width:28px;min-height:26px;padding:0;border:0" aria-label="Color de ${esc(s.n)}"><button data-i="${i}" aria-label="Borrar ${esc(s.n)}">×</button></span>`).join('')}
 $('bst').onclick=()=>{renderChips();$('dst').showModal()};
