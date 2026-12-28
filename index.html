@@ -1058,7 +1058,24 @@ map.on('click',e=>{
  L.circleMarker(db.loc[it.key],{radius:5,color:'#ffd400',weight:3,fill:false}).addTo(shapes);
  pickMsg(it.quiet?'Ubicación corregida.':`Guardada la ubicación de ${esc(it.label)}.`);drawMarks();
 });
-function centerOfKey(k){if(!hasL)return null;const g=db.geo[k];if(g)return L.polygon(g).getBounds().getCenter();const l=db.loc[k];return l?L.latLng(l[0],l[1]):null}
+/* Punto garantizado dentro de la parcela (sirve para caminos, ríos y parcelas con forma de L o de C) */
+function innerPoint(g){
+ const pg=L.polygon(g),rings=[];
+ (function walk(x){if(Array.isArray(x)&&x.length&&x[0]&&typeof x[0].lat==='number')rings.push(x);else if(Array.isArray(x))x.forEach(walk)})(pg.getLatLngs());
+ const b=pg.getBounds(),c=b.getCenter();
+ const inside=(lat,lng)=>{let i=false;for(const r of rings)for(let a=0,z=r.length-1;a<r.length;z=a++){const p=r[a],q=r[z];if((p.lat>lat)!==(q.lat>lat)&&lng<(q.lng-p.lng)*(lat-p.lat)/(q.lat-p.lat)+p.lng)i=!i}return i};
+ const k=Math.cos(c.lat*Math.PI/180);let best=null,bw=-1;
+ const scan=(horiz)=>{for(let s=1;s<60;s++){const t=s/60;const v=horiz?b.getSouth()+(b.getNorth()-b.getSouth())*t:b.getWest()+(b.getEast()-b.getWest())*t;const xs=[];
+  for(const r of rings)for(let a=0,z=r.length-1;a<r.length;z=a++){const p=r[a],q=r[z];
+   if(horiz){if((p.lat>v)!==(q.lat>v))xs.push(p.lng+(v-p.lat)*(q.lng-p.lng)/(q.lat-p.lat))}
+   else{if((p.lng>v)!==(q.lng>v))xs.push(p.lat+(v-p.lng)*(q.lat-p.lat)/(q.lng-p.lng))}}
+  xs.sort((m,n)=>m-n);
+  for(let i=0;i+1<xs.length;i+=2){const w=(xs[i+1]-xs[i])*(horiz?k:1);if(w>bw){bw=w;const m=(xs[i]+xs[i+1])/2;best=horiz?L.latLng(v,m):L.latLng(m,v)}}}};
+ if(!rings.length)return c;
+ if(inside(c.lat,c.lng))return c;
+ scan(true);scan(false);return best||c;
+}
+function centerOfKey(k){if(!hasL)return null;const g=db.geo[k];if(g){try{return innerPoint(g)}catch(e){return L.polygon(g).getBounds().getCenter()}}const l=db.loc[k];return l?L.latLng(l[0],l[1]):null}
 function keyIndex(){const ix={};for(const j of db.jobs)for(const k of keys(j))(ix[k]=ix[k]||[]).push(j);return ix}
 function drawMarks(){
  marks.clearLayers();const ix=keyIndex();
