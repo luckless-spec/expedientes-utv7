@@ -771,7 +771,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .hist{font-size:14px;margin:6px 0 0;padding-left:18px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;margin-top:8px;color:var(--mute)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:9em;margin-inline-start:-9.5em;line-height:1.25;color:var(--mute)}.stack td:empty{display:none}
  .stack tbody tr{border-left:6px solid transparent;padding-left:10px;border-bottom:1px solid var(--line)}
  .stack tbody tr.pend{border-left-color:var(--acc)}.stack tbody tr.fin{border-left-color:var(--ok);background:var(--okbg)}
  .stack tbody tr td{box-shadow:none!important;background:transparent!important}.stack tbody tr.sel{background:light-dark(#fff3d1,#33290f)}
@@ -921,7 +921,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='sigpac-trabajos-v1';
-const DEF_ST=[{n:'Pendiente',c:'#7a7f87'},{n:'Visto',c:'#1f6fb2'},{n:'Entregado',c:'#2e8b57'},{n:'Informado',c:'#0f8a8a'},{n:'Denunciado',c:'#b3261e'},{n:'Anulado',c:'#555555'}];
+/* Colores elegidos para destacar sobre la ortofoto (sin verdes, marrones ni grises) */
+const DEF_ST=[{n:'Pendiente',c:'#ff2fb3'},{n:'Visto',c:'#2f6bff'},{n:'Entregado',c:'#00d4ff'},{n:'Informado',c:'#b45cff'},{n:'Denunciado',c:'#ff2a2a'},{n:'Anulado',c:'#ffffff'}];
+const OLD_ST={'#7a7f87':'#ff2fb3','#1f6fb2':'#2f6bff','#2e8b57':'#00d4ff','#0f8a8a':'#b45cff','#b3261e':'#ff2a2a','#555555':'#ffffff'};
 const MUNS=[['Aljucén',9],['Arroyo de San Serván',12],['Calamonte',25],['Carmonita',31],['El Carrascalejo',32],['Cordobilla de Lácara',38],['Don Álvaro',43],['Esparragalejo',46],['La Garrovilla',58],['Guadiana del Caudillo',903],['Lobón',72],['Mérida',83],['Mirandilla',84],['Montijo',88],['La Nava de Santiago',90],['Puebla de la Calzada',103],['Puebla de Obando',107],['Pueblonuevo del Guadiana',902],['La Roca de la Sierra',115],['San Pedro de Mérida',119]];
 const DEF_TI=['Informe de corta','Quema agrícola','Roturación','Cambio de uso','Inspección','Denuncia','Aprovechamiento'];
 let db={jobs:[],states:DEF_ST,last:{},munFix:{}};
@@ -943,6 +945,8 @@ function migrate(){
  });
 }
 migrate();
+/* Cambia los colores antiguos por defecto (los que el usuario no haya personalizado) */
+(db.states||[]).forEach(s=>{const k=String(s.c).toLowerCase();if(OLD_ST[k])s.c=OLD_ST[k]});
 const extras=()=>db.extraMuns=db.extraMuns||[];
 const munInfo=n=>{const f=db.munFix[n];if(f)return f;const m=MUNS.find(x=>x[0]===n);if(m)return{pr:'06',mu:String(m[1]),ag:'0',zo:'0'};const x=extras().find(x=>x.n===n);return x?{pr:x.pr,mu:String(x.mu),ag:'0',zo:'0'}:null};
 const munByCode=(pr,mu)=>{const names=[...MUNS.map(m=>m[0]),...extras().map(x=>x.n)];return names.find(n=>{const i=munInfo(n);return i&&+i.pr===+pr&&+i.mu===+mu})||null};
@@ -960,7 +964,8 @@ function parcLines(parc){
 }
 const ubicShort=j=>hasParc(j)?(j.parc.length>1?`${j.parc.length} parcelas`:pLab(j.parc[0])):(j.dir||'—');
 const col=n=>(db.states.find(s=>s.n===n)||{c:'#888'}).c;
-const badge=n=>`<span class="badge" style="background:${esc(col(n))}">${esc(n)}</span>`;
+const inkOn=h=>{const m=String(h).match(/^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i);if(!m)return'#fff';const [r,g,b]=m.slice(1).map(x=>parseInt(x,16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b>.35?'#111':'#fff'};
+const badge=n=>`<span class="badge" style="background:${esc(col(n))};color:${inkOn(col(n))};box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)">${esc(n)}</span>`;
 let editId=null,sortK='fecha',sortD=-1,selId=null,antOf=null;
 
 /* ---------- MAPA ---------- */
@@ -1057,15 +1062,17 @@ function centerOfKey(k){if(!hasL)return null;const g=db.geo[k];if(g)return L.pol
 function keyIndex(){const ix={};for(const j of db.jobs)for(const k of keys(j))(ix[k]=ix[k]||[]).push(j);return ix}
 function drawMarks(){
  marks.clearLayers();const ix=keyIndex();
- for(const [k,js] of Object.entries(ix)){
+ const ents=Object.entries(ix).sort((a,b)=>(b[1].every(x=>x.fin)?1:0)-(a[1].every(x=>x.fin)?1:0));
+ for(const [k,js] of ents){
   const c=centerOfKey(k);if(!c)continue;
   const s=[...js].sort((a,b)=>a.fecha<b.fecha?1:-1),j=s[0],allFin=js.every(x=>x.fin);
   const p=(j.parc||[]).find(p=>kp(j,p)===k);const lab=p?`${p.po}/${p.pa}`:j.dir;
-  L.circleMarker(c,allFin?{radius:6,color:'#2e7d4f',weight:2,fillColor:col(j.estado),fillOpacity:.45,opacity:.8}:{radius:9,color:'#d98e04',weight:3,fillColor:col(j.estado),fillOpacity:1}).addTo(marks)
+  L.circleMarker(c,{radius:allFin?8:12.5,color:'#000',opacity:.55,weight:2,fill:false,interactive:false}).addTo(marks);
+  L.circleMarker(c,allFin?{radius:6,color:'#fff',weight:2,fillColor:col(j.estado),fillOpacity:1}:{radius:9,color:'#ffe600',weight:4,fillColor:col(j.estado),fillOpacity:1}).addTo(marks)
    .bindTooltip(`${esc(j.mun||('Mun. '+j.mu))} · ${esc(lab)}${j.finca?' · '+esc(j.finca):''}<br>${esc(j.tipo)} — ${esc(j.estado)}${js.length>1?`<br>${js.length} trabajos en este lugar`:''}<br>${allFin?'✔ Finalizado':'⚠ Pendiente de atención'}`)
    .on('click',()=>{if(pickQ.length)return;selId=j.id;render();edit(j);showJob(j)});
  }
- $('legend').innerHTML='<span><i style="background:transparent;border:3px solid #d98e04"></i>Pendiente de atención</span><span><i style="background:transparent;border:2px solid #2e7d4f;opacity:.7"></i>Finalizado</span>'+db.states.map(s=>`<span><i style="background:${esc(s.c)}"></i>${esc(s.n)}</span>`).join('');
+ $('legend').innerHTML='<span><i style="width:14px;height:14px;background:#888;border:3px solid #ffe600;box-shadow:0 0 0 1px #000"></i>Pendiente de atención</span><span><i style="background:#888;border:2px solid #fff;box-shadow:0 0 0 1px #000"></i>Finalizado (más pequeño)</span>'+db.states.map(s=>`<span><i style="background:${esc(s.c)};box-shadow:0 0 0 1px rgba(0,0,0,.5)"></i>${esc(s.n)}</span>`).join('');
 }
 
 /* ---------- FORMULARIO ---------- */
@@ -1277,7 +1284,7 @@ $('mulist').addEventListener('click',e=>{const b=e.target.closest('button[data-i
  if(db.jobs.some(j=>j.mun===x.n)){$('mumsg').textContent=`${x.n} tiene trabajos registrados y no se puede quitar.`;return}
  extras().splice(+b.dataset.i,1);save();fillSelects();renderMuns()});
 /* ---------- ESTADOS ---------- */
-function renderChips(){$('chips').innerHTML=db.states.map((s,i)=>`<span class="chip" style="background:${esc(s.c)}">${esc(s.n)}<input type="color" value="${esc(s.c)}" data-i="${i}" style="width:28px;min-height:26px;padding:0;border:0" aria-label="Color de ${esc(s.n)}"><button data-i="${i}" aria-label="Borrar ${esc(s.n)}">×</button></span>`).join('')}
+function renderChips(){$('chips').innerHTML=db.states.map((s,i)=>`<span class="chip" style="background:${esc(s.c)};color:${inkOn(s.c)};box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)">${esc(s.n)}<input type="color" value="${esc(s.c)}" data-i="${i}" style="width:28px;min-height:26px;padding:0;border:0" aria-label="Color de ${esc(s.n)}"><button data-i="${i}" aria-label="Borrar ${esc(s.n)}">×</button></span>`).join('')}
 $('bst').onclick=()=>{renderChips();$('dst').showModal()};
 $('closest').onclick=()=>$('dst').close();
 $('chips').addEventListener('input',e=>{if(e.target.type==='color'){db.states[e.target.dataset.i].c=e.target.value;save();renderChips();render();drawMarks()}});
